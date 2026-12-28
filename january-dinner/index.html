@@ -36,6 +36,7 @@ input[type=text]{display:block;width:100%;max-width:440px;margin-top:6px;padding
 .c:has(:checked) i{background:var(--hot);border-color:var(--hot);color:#fff}.c:has(:checked) svg{opacity:1}
 .c:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:5px}
 #gc{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--pink);border-radius:16px;padding:16px;margin-bottom:18px}
+#gc a{color:var(--ink)}
 #gc p{margin:0;flex:1 1 300px;font-size:15px}
 .b{min-height:46px;padding:10px 20px;border-radius:99px;border:2px solid var(--ink);background:#fff;font-weight:600}
 .b:hover{background:var(--ink);color:#fff}
@@ -72,7 +73,7 @@ input[type=text]{display:block;width:100%;max-width:440px;margin-top:6px;padding
 <main class="in">
 <section><h2>Where sounds fun?</h2><div id="pl"></div></section>
 <section><h2>Which evenings work?</h2>
-<div id="gc"><button type="button" class="b" id="gb">Check my Google Calendar</button><p><strong>Optional.</strong> Google shares only your busy times, not what the events are. They stay in this browser tab; only the evenings you pick are sent.</p></div>
+<div id="gc"><button type="button" class="b" id="gb">Check my Google Calendar</button><p><strong>Optional.</strong> Google shares only your busy times, not what the events are. They stay in this browser tab; only the evenings you pick are sent. <a href="privacy/" target="_blank" rel="noopener">Privacy</a></p></div>
 <div class="bar"><h3>January 2027</h3><div><button type="button" id="al">Select all</button><button type="button" id="cl">Clear</button></div></div>
 <div id="cal"></div><p id="st" role="status"></p></section>
 <button id="go">Send my answers</button><p id="er" role="alert"></p>
@@ -82,7 +83,7 @@ input[type=text]{display:block;width:100%;max-width:440px;margin-top:6px;padding
 {
 // ---- Settings ----
 const PREVIEW = false;           // false on the live site
-const GOOGLE_CLIENT_ID = "";     // OAuth web client ID; the calendar button is hidden on the live site until this is set
+const GOOGLE_CLIENT_ID = "275922752384-gebckmt70fcfq7t2m38g7g6n3haletn2.apps.googleusercontent.com";     // OAuth web client ID; the calendar button is hidden on the live site until this is set
 const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSd7MxcBlJLJRlJEMTjnaVEOmvzKtAy8rtb4mWwOAWRIw591yA/formResponse";
 const F = {name:"entry.2086777693", places:"entry.58768073", dates:"entry.1390341826"};
 const FROM = "17:30", TO = "22:00";   // the evening window checked for clashes (Boston time)
