@@ -14,10 +14,9 @@ button{cursor:pointer}
 #pv{background:var(--sun);font-size:14px;padding:8px 0}
 header{background:var(--pink);padding:clamp(28px,5vw,52px) 0}
 h1{font-size:clamp(36px,7vw,60px)}
-header p{margin:10px 0 0;font-size:18px;max-width:46ch}
 section{padding-top:clamp(30px,5vw,48px)}
 h2{font-size:clamp(25px,4vw,32px)}
-.sub{margin:6px 0 18px;color:var(--soft)}
+section h2{margin-bottom:18px}
 label.f{display:block;font-weight:600;margin-top:22px}
 input[type=text]{display:block;width:100%;max-width:440px;margin-top:6px;padding:12px 14px;border:2px solid var(--ink);border-radius:10px;background:#fff;font-size:16px}
 #pl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px}
@@ -68,11 +67,11 @@ input[type=text]{display:block;width:100%;max-width:440px;margin-top:6px;padding
 </style></head><body>
 <div id="pv" hidden><div class="in">Preview: nothing gets sent, and the calendar button uses made-up events.</div></div>
 <form id="fm" novalidate>
-<header><div class="in"><h1>January dinner</h1><p>Pick everywhere you'd happily go and every evening you could make.</p>
+<header><div class="in"><h1>January dinner</h1>
 <label class="f" for="nm">Your name</label><input type="text" id="nm" autocomplete="name" maxlength="80"></div></header>
 <main class="in">
-<section><h2>Where sounds fun?</h2><p class="sub">Choose as many as you like. Travel times are from Central Sq by the best route, not counting the wait for a train or bus.</p><div id="pl"></div></section>
-<section><h2>Which evenings work?</h2><p class="sub">Tap each evening you could do.</p>
+<section><h2>Where sounds fun?</h2><div id="pl"></div></section>
+<section><h2>Which evenings work?</h2>
 <div id="gc"><button type="button" class="b" id="gb">Check my Google Calendar</button><p><strong>Optional.</strong> Google shares only your busy times, not what the events are. They stay in this browser tab; only the evenings you pick are sent.</p></div>
 <div class="bar"><h3>January 2027</h3><div><button type="button" id="al">Select all</button><button type="button" id="cl">Clear</button></div></div>
 <div id="cal"></div><p id="st" role="status"></p></section>
@@ -101,7 +100,7 @@ const wd=d=>W[(d+4)%7];                       // Jan 1 2027 is a Friday
 const val=d=>`${wd(d)} Jan ${d}`+(d===18?" (MLK Day)":"");
 const pick=new Set(), busy=new Map();
 $("pv").hidden=!PREVIEW; $("gc").hidden=!PREVIEW&&!GOOGLE_CLIENT_ID;
-$("pl").innerHTML=PLACES.map((x,k)=>`<article class="c"><img src="${x.i}" alt=""><input type="checkbox" id="p${k}" aria-label="${x.n}"><i aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3"><path d="M3 10.5l5 5L17 5"/></svg></i><div><h3>${x.n}</h3><p>${x.p}</p><small><strong>${x.a}, about ${x.t} min</strong><br>${x.m}</small><a href="${x.u}" target="_blank" rel="noopener">${x.l}<span hidden> for ${x.n}</span></a></div></article>`).join("");
+$("pl").innerHTML=PLACES.map((x,k)=>`<article class="c"><img src="${x.i}" alt=""><input type="checkbox" id="p${k}" aria-label="${x.n}"><i aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3"><path d="M3 10.5l5 5L17 5"/></svg></i><div><h3>${x.n}</h3><p>${x.p}</p><small><strong>${x.a}, ${x.t} min from Central</strong><br>${x.m}</small><a href="${x.u}" target="_blank" rel="noopener">${x.l}<span hidden> for ${x.n}</span></a></div></article>`).join("");
 let g=W.map(w=>`<b>${w}</b>`).join("")+'<span class="off1"></span>'.repeat(5);
 for(let d=1;d<=23;d++) g+=DAYS.includes(d)?`<button type="button" id="d${d}" data-d="${d}">${d}<em></em></button>`:`<span${d<3?' class="off1"':""}>${d}</span>`;
 $("cal").innerHTML=g;
