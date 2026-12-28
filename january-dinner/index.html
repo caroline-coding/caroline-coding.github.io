@@ -52,6 +52,9 @@ input[type=text]{display:block;width:100%;max-width:440px;margin-top:6px;padding
 #cal button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#fff}
 #cal button[aria-pressed=true] em{color:#fff}
 #cal button.busy:not([aria-pressed=true]){background:repeating-linear-gradient(135deg,#fff 0 7px,#f6e8ea 7px 14px);border-color:#c5adb5}
+#cal button em{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#ev{border:2px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}#ev h3{font-size:20px}#ev ul{list-style:none;margin:8px 0;padding:0}
+#ev li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 12px;padding:6px 0;overflow-wrap:anywhere}#ev li b{font-weight:600}#ev li span span{color:var(--soft)}#ev p{margin:0;font-size:14px;color:var(--soft)}
 #st{min-height:24px;margin:12px 0 0;font-weight:500}
 #go{background:var(--hot);color:#fff;border:0;border-radius:99px;min-height:56px;padding:0 38px;font-weight:600;font-size:18px;margin:26px 0 8px}
 #go:hover{background:var(--ink)}#go:disabled{opacity:.6}
@@ -73,9 +76,9 @@ input[type=text]{display:block;width:100%;max-width:440px;margin-top:6px;padding
 <main class="in">
 <section><h2>Where sounds fun?</h2><div id="pl"></div></section>
 <section><h2>Which evenings work?</h2>
-<div id="gc"><button type="button" class="b" id="gb">Check my Google Calendar</button><p><strong>Optional.</strong> Google shares only your busy times, not what the events are. They stay in this browser tab; only the evenings you pick are sent. <a href="privacy/" target="_blank" rel="noopener">Privacy</a></p></div>
+<div id="gc"><button type="button" class="b" id="gb">Check my Google Calendar</button><p><strong>Optional.</strong> Shows your events on these evenings, including all-day ones, so you can spot clashes. They stay in this browser tab; only the evenings you pick are sent. <a href="privacy/" target="_blank" rel="noopener">Privacy</a></p></div>
 <div class="bar"><h3>January 2027</h3><div><button type="button" id="al">Select all</button><button type="button" id="cl">Clear</button></div></div>
-<div id="cal"></div><p id="st" role="status"></p></section>
+<div id="cal"></div><p id="st" role="status"></p><div id="ev" hidden><h3>On your calendar</h3><ul></ul><p>Only you can see this list.</p></div></section>
 <button id="go">Send my answers</button><p id="er" role="alert"></p>
 </main></form>
 <main id="ok" class="in" tabindex="-1" hidden><h2>Sent. Thank you!</h2><p id="sm"></p><h3>Places</h3><ul id="sp"></ul><h3>Evenings</h3><ul id="sd"></ul><button type="button" class="b" id="ed">Change my answers</button></main>
@@ -108,7 +111,7 @@ $("cal").innerHTML=g;
 const draw=()=>{for(const d of DAYS){const b=$("d"+d),on=pick.has(d),t=busy.get(d);
  b.setAttribute("aria-pressed",on);b.classList.toggle("busy",!!t);
  b.lastChild.textContent=on?"I'm in":t?(innerWidth<641?"Busy":t):d===18?"MLK Day":"";
- b.setAttribute("aria-label",val(d)+(t?", calendar shows "+t:""))}};
+ b.setAttribute("aria-label",val(d)+(t?", on your calendar: "+t:""))}};
 const say=t=>$("st").textContent=t;
 const count=()=>say(pick.size?`${pick.size} evening${pick.size>1?"s":""} picked`:"");
 $("cal").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=+b.dataset.d;pick.has(d)?pick.delete(d):pick.add(d);draw();count()};
@@ -118,23 +121,34 @@ $("cl").onclick=()=>{pick.clear();draw();count()};
 // Calendar check: runs entirely in the visitor's browser.
 const at=(d,t)=>new Date(`2027-01-${String(d).padStart(2,"0")}T${t}:00-05:00`);
 const hm=t=>new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"}).format(t).replace(":00","").replace(/\s/,"").toLowerCase();
-const apply=list=>{busy.clear();let free=0;
+// Each event: {name, start, end} with ISO times, or {name, from, to} with dates ("to" is the day after the last day) if it's all-day.
+const iso=d=>`2027-01-${String(d).padStart(2,"0")}`;
+const apply=list=>{busy.clear();let free=0;const rows=[];
  for(const d of DAYS){const a=at(d,FROM),z=at(d,TO);
-  const hit=list.map(x=>[new Date(x.start),new Date(x.end)]).filter(([s,e])=>s<z&&e>a);
-  if(hit.length){const s=new Date(Math.max(a,Math.min(...hit.map(h=>+h[0])))),e=new Date(Math.min(z,Math.max(...hit.map(h=>+h[1]))));
-   busy.set(d,s<=a&&e>=z?"Busy":hit.length>1?"Partly busy":`Busy ${hm(s)}–${hm(e)}`)}
+  const hit=list.flatMap(x=>{
+   if(x.from)return x.from<=iso(d)&&x.to>iso(d)?[{n:x.name,w:"all day",o:0}]:[];
+   const s=new Date(x.start),e=new Date(x.end);return s<z&&(e>a||(+s===+e&&s>=a))?[{n:x.name,w:+s===+e?hm(s):`${hm(s)}–${hm(e)}`,o:+s}]:[]}).sort((p,q)=>p.o-q.o);
+  if(hit.length){busy.set(d,hit[0].n+(hit.length>1?` +${hit.length-1}`:""));rows.push([d,hit])}
   else{pick.add(d);free++}}
- draw();say(`${free} free evening${free===1?"":"s"} picked for you. Busy ones are striped; tap any day to change it.`)};
+ $("ev").hidden=!rows.length;
+ $("ev").querySelector("ul").replaceChildren(...rows.flatMap(([d,h])=>h.map((x,i)=>{const li=document.createElement("li"),b=document.createElement("b"),t=document.createElement("span"),w=document.createElement("span");
+  b.textContent=i?"":`${wd(d)} Jan ${d}`;t.textContent=x.n+" ";w.textContent=x.w;t.append(w);li.append(b,t);return li})));
+ draw();say(`${free} free evening${free===1?"":"s"} picked for you. Striped evenings have something on; tap one if you can still make it.`)};
 const gis=()=>new Promise((ok,no)=>{if(self.google?.accounts?.oauth2)return ok();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=ok;s.onerror=no;document.head.append(s)});
 const FAIL="Couldn't check your calendar. No problem: just tap the evenings that work.";
 if(GOOGLE_CLIENT_ID)gis().catch(()=>{});      // load early so the pop-up opens straight from the click
 $("gb").onclick=async()=>{
- if(PREVIEW)return apply([{start:at(6,"18:00"),end:at(6,"20:00")},{start:at(12,"17:00"),end:at(12,"23:00")},{start:at(14,"19:00"),end:at(14,"20:30")},{start:at(21,"18:30"),end:at(21,"21:00")}]);
- try{await gis();google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:"https://www.googleapis.com/auth/calendar.freebusy",
+ if(PREVIEW)return apply([{name:"Choir rehearsal",start:at(6,"18:00"),end:at(6,"20:00")},{name:"Visiting my parents",from:iso(11),to:iso(13)},{name:"Dentist",start:at(13,"09:00"),end:at(13,"10:00")},{name:"Book club",start:at(21,"18:30"),end:at(21,"21:00")},{name:"Sam's birthday",from:iso(21),to:iso(22)}]);
+ try{await gis();google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:"https://www.googleapis.com/auth/calendar.events.owned.readonly",
   error_callback:()=>say(FAIL),
   callback:async r=>{if(!r.access_token)return say(FAIL);say("Checking…");
-   try{const q=await fetch("https://www.googleapis.com/calendar/v3/freeBusy",{method:"POST",headers:{Authorization:"Bearer "+r.access_token,"Content-Type":"application/json"},body:JSON.stringify({timeMin:at(5,"00:00").toISOString(),timeMax:at(23,"00:00").toISOString(),items:[{id:"primary"}]})});
-    const c=(await q.json()).calendars?.primary;if(!q.ok||!c||c.errors)throw 0;apply(c.busy)}
+   try{const out=[];let page="";
+    do{const q=new URLSearchParams({timeMin:at(5,"00:00").toISOString(),timeMax:at(23,"00:00").toISOString(),timeZone:"America/New_York",singleEvents:"true",orderBy:"startTime",maxResults:"250",maxAttendees:"1",fields:"nextPageToken,items(summary,status,eventType,start,end,attendees(self,responseStatus))"});
+     if(page)q.set("pageToken",page);
+     const p=await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events?"+q,{headers:{Authorization:"Bearer "+r.access_token}});
+     if(!p.ok)throw 0;const j=await p.json();out.push(...(j.items||[]));page=j.nextPageToken||""}while(page);
+    apply(out.filter(x=>x.status!=="cancelled"&&x.eventType!=="workingLocation"&&!x.attendees?.some(y=>y.self&&y.responseStatus==="declined"))
+     .map(x=>x.start.date?{name:x.summary||"(No title)",from:x.start.date,to:x.end.date}:{name:x.summary||"(No title)",start:x.start.dateTime,end:x.end.dateTime}))}
    catch{say(FAIL)}finally{google.accounts.oauth2.revoke(r.access_token,()=>{})}}}).requestAccessToken()}
  catch{say(FAIL)}};
 
